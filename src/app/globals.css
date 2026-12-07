@@ -1,0 +1,85 @@
+@import "tailwindcss";
+@import "../brand/theme.css";
+
+@theme inline {
+  --color-background: var(--color-surface);
+  --color-foreground: var(--color-text);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+  --spacing: var(--spacing);
+  --spacing-touch: var(--size-touch);
+  --container-content: var(--width-content);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --text-xs: var(--text-xs);
+  --text-sm: var(--text-sm);
+  --text-base: var(--text-base);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+  --text-2xl: var(--text-2xl);
+  --text-3xl: var(--text-3xl);
+  --text-4xl: var(--text-4xl);
+  --default-transition-duration: var(--duration-base);
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+::selection {
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+input, textarea { caret-color: var(--color-primary); }
+.diet-veg { color: var(--color-veg); }
+.diet-nonveg { color: var(--color-nonveg); }
+.menu-category { scroll-margin-block-start: var(--size-menu-offset); }
+.table-code-dialog { width: min(var(--size-dialog), calc(100% - var(--spacing) * 8)); margin: auto; }
+.table-code-dialog::backdrop { background: color-mix(in srgb, var(--color-text) 40%, transparent); }
+.order-sheet { width: min(var(--size-dialog), 100%); max-height: var(--size-sheet); margin: auto auto 0; inset-block-start: auto; animation: sheet-reveal var(--duration-base) ease-out; }
+.order-sheet::backdrop { background: color-mix(in srgb, var(--color-text) 40%, transparent); }
+@keyframes sheet-reveal { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+.qr-code { width: min(100%, var(--size-qr)); }
+.qr-code svg { display: block; width: 100%; height: auto; }
+.qr-card { break-inside: avoid; }
+@page { size: A4; margin: var(--print-margin); }
+@media print {
+  .admin-chrome, .print-controls { display: none !important; }
+  .qr-print-page { padding: 0; max-width: none; }
+  .qr-sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qr-card { print-color-adjust: exact; }
+}
+.floating-contact {
+  inset-inline-end: calc(var(--spacing) * 4);
+  inset-block-end: calc(var(--spacing) * 4);
+  max-inline-size: calc(100% - var(--spacing) * 8);
+}
+
+:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: var(--duration-fast) !important;
+    scroll-behavior: auto !important;
+  }
+}
