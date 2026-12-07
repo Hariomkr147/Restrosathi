@@ -71,33 +71,9 @@ services:
     user: "node"
     env_file:
       - .env.production
-    entrypoint: >
-      /bin/sh -c "while true; do
-        node -e \"
-          const h = { 'Authorization': 'Bearer ' + process.env.CRON_SECRET };
-          Promise.allSettled([
-            fetch('http://app:3000/api/cron/outbox', { headers: h }),
-            fetch('http://app:3000/api/cron/reminders', { headers: h }),
-            fetch('http://app:3000/api/cron/escalations', { method: 'POST', headers: h }),
-            fetch('http://app:3000/api/cron/alerts', { headers: h })
-          ]).catch(() => {});
-        \";
-        sleep 10;
-      done"
-    depends_on:
-      - app
-
-  cron-daily:
-    image: node:22-alpine
-    restart: always
-    user: "node"
-    env_file:
-      - .env.production
-    entrypoint: >
-      /bin/sh -c "while true; do
-        node -e \"fetch('http://app:3000/api/cron/retention', { method: 'POST', headers: { 'Authorization': 'Bearer ' + process.env.CRON_SECRET } }).catch(()=>{})\";
-        sleep 86400;
-      done"
+    volumes:
+      - ./scripts/cron.mjs:/cron.mjs:ro
+    command: ["node", "/cron.mjs"]
     depends_on:
       - app
 

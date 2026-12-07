@@ -80,8 +80,8 @@ export async function generateWeeklyReport(now: Date = new Date(), options: { sa
     // 2. Compute facts
     const bills = await tx.bill.findMany({
       where: {
-        generatedAt: { gte: startAt, lte: endAt },
-        status: { in: ["SETTLED", "OPEN"] }
+        settledAt: { gte: startAt, lte: endAt },
+        status: "SETTLED"
       },
       include: {
         lines: true
@@ -104,7 +104,7 @@ export async function generateWeeklyReport(now: Date = new Date(), options: { sa
     const salesByHour: Record<number, number> = {};
     
     for (const b of bills) {
-      const bIst = new Date(b.generatedAt.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+      const bIst = new Date(b.settledAt!.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
       const day = bIst.getDay();
       const hour = bIst.getHours();
       salesByDay[day] = (salesByDay[day] || 0) + b.totalPaise;

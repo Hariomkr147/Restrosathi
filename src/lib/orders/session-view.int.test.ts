@@ -72,3 +72,10 @@ it("public status route is no-store; unknown codes return404 without detail", as
   const absent = await GET(new Request("http://localhost:3000/api/t/absent/status"), { params: Promise.resolve({ code: "absent" }) });
   expect(absent.status).toBe(404); expect(await absent.text()).toBe("");
 });
+it("public view masks the linked customer's phone", async () => {
+  const s = await session(tableIds[0], "Phone dish");
+  await prisma.diningSession.update({ where: { id: s.id }, data: { customerPhone: "+919876543210", customerPhoneVerifiedAt: new Date() } });
+  const view = await getSessionView(codes[0]);
+  expect(view?.customerPhone).toBe("••••3210");
+  expect(JSON.stringify(view)).not.toContain("9876543210");
+});

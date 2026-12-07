@@ -1,14 +1,16 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
+// Must load before ./accounts so its next/headers cookie mock is in place.
+import { asOwner, asAnonymous } from "../../../tests/helpers/auth";
 import { createStaff, resetStaffPin, setStaffActive, changeOwnerPassword } from "./accounts";
 import { prisma } from "../db";
 import { verifySecret } from "./password";
-import { asOwner, asAnonymous } from "../../../tests/helpers/auth";
 import { loginWithPin } from "../../app/login/actions";
 import { isLockedOut, recordFailure } from "./rate-limit";
 
 describe("Accounts Integration", () => {
   beforeEach(async () => {
-    await prisma.user.deleteMany({ where: { role: "STAFF" } });
+    // Only this file's staff: the seeded "Ravi" (staff-ravi) is shared by other test files.
+    await prisma.user.deleteMany({ where: { role: "STAFF", name: { in: ["Acct Test Kiran", "Acct Test OldPin"] } } });
     await prisma.loginAttempt.deleteMany();
     await prisma.authSession.deleteMany();
     await asOwner(); // mock session to owner
@@ -19,8 +21,8 @@ describe("Accounts Integration", () => {
   });
   
   it("creates staff and enforces concurrent active-name uniqueness", async () => {
-    const p1 = createStaff({ name: "Ravi", pin: "1234" });
-    const p2 = createStaff({ name: "Ravi", pin: "5678" });
+    const p1 = createStaff({ name: "Acct Test Kiran", pin: "1234" });
+    const p2 = createStaff({ name: "Acct Test Kiran", pin: "5678" });
     
     const results = await Promise.allSettled([p1, p2]);
     const successCount = results.filter(r => r.status === "fulfilled").length;
@@ -30,7 +32,7 @@ describe("Accounts Integration", () => {
     expect(errorCount).toBe(1);
     
     // Check we can login with the one that succeeded
-    const staff = await prisma.user.findFirst({ where: { name: "Ravi" } });
+    const staff = await prisma.user.findFirst({ where: { name: "Acct Test Kiran" } });
     expect(staff).toBeDefined();
     
     // Try login
@@ -52,7 +54,7 @@ describe("Accounts Integration", () => {
   });
 
   it("reset invalidates old PIN and existing lockout remains", async () => {
-    const staff = await createStaff({ name: "OldPin", pin: "1111" });
+    const staff = await createStaff({ name: "Acct Test OldPin", pin: "1111" });
     
     // simulate lockout
     for (let i = 0; i < 5; i++) {

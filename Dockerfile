@@ -2,8 +2,8 @@ FROM node:22-bookworm-slim AS base
 
 FROM base AS builder
 WORKDIR /app
-COPY package.json ./
-RUN npm install --no-audit --no-fund --force
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npx prisma generate
 RUN npm run build

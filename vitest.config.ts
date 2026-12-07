@@ -15,6 +15,8 @@ export default defineConfig({
           environment: "node",
           include: ["src/**/*.test.ts", "prisma/**/*.test.ts", "scripts/**/*.test.ts"],
           exclude: ["src/**/*.int.test.ts", "scripts/**/*.int.test.ts"],
+          // Unit tests must never reach a real database; DB tests belong in *.int.test.ts.
+          env: { DATABASE_URL: "postgresql://unit-tests-have-no-database@127.0.0.1:1/none" },
         },
       },
       {

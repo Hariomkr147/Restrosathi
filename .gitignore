@@ -58,3 +58,12 @@ next-env.d.ts
 !docker-compose.prod.yml
 !.env.production.example
 /backups/
+
+# One-off agent/test leftovers
+/lint.json
+/audit.json
+/fix.cjs
+/scratch/
+/restrosathi-test-*/
+/brag-output/
+/dist/

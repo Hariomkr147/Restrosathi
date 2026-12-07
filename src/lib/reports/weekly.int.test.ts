@@ -1,17 +1,22 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll } from 'vitest';
 import { prisma } from '../db';
 import { generateWeeklyReport, getPreviousWeekWindowIST } from './weekly';
 import { getWhatsApp } from '../whatsapp';
 
 describe('Weekly Report Generation', () => {
-  beforeEach(async () => {
+  // Only removes rows this file creates, so shared seeded users/tables survive for other test files.
+  const cleanup = async () => {
     await prisma.weeklyReportLog.deleteMany();
-    await prisma.billLine.deleteMany();
-    await prisma.bill.deleteMany();
-    await prisma.diningSession.deleteMany();
-    await prisma.restaurantTable.deleteMany();
-    await prisma.user.deleteMany();
-  });
+    const users = await prisma.user.findMany({ where: { name: "Weekly Report Test Staff" }, select: { id: true } });
+    const ids = users.map(u => u.id);
+    const bills = await prisma.bill.findMany({ where: { generatedById: { in: ids } }, select: { id: true, sessionId: true } });
+    await prisma.billLine.deleteMany({ where: { billId: { in: bills.map(b => b.id) } } });
+    await prisma.bill.deleteMany({ where: { id: { in: bills.map(b => b.id) } } });
+    await prisma.diningSession.deleteMany({ where: { id: { in: bills.map(b => b.sessionId) } } });
+    await prisma.user.deleteMany({ where: { id: { in: ids } } });
+  };
+  beforeEach(cleanup);
+  afterAll(cleanup);
 
   it('generates a report atomically only once for a given week', async () => {
     // Generate some fake bills within the previous week window
@@ -19,7 +24,7 @@ describe('Weekly Report Generation', () => {
     const { startAt, weekStart } = getPreviousWeekWindowIST(now);
 
     const user = await prisma.user.create({
-      data: { name: "Test Staff", role: "STAFF" }
+      data: { name: "Weekly Report Test Staff", role: "STAFF" }
     });
 
     const session = await prisma.diningSession.create({
@@ -43,7 +48,18 @@ describe('Weekly Report Generation', () => {
         totalPaise: 10000,
         generatedById: user.id,
         status: "SETTLED",
-        generatedAt: startAt // explicitly inside the window
+        generatedAt: startAt,
+        settledAt: startAt // settled inside the window
+      }
+    });
+
+    // An unpaid draft inside the window must not count as sales.
+    const openSession = await prisma.diningSession.create({ data: { kind: "TAKEAWAY" } });
+    await prisma.bill.create({
+      data: {
+        sessionId: openSession.id, docType: "BILL", taxMode: "NONE", gstRatePercent: 5, pricesIncludeTax: true, header: {},
+        subtotalPaise: 99900, discountPaise: 0, taxableValuePaise: 99900, cgstPaise: 0, sgstPaise: 0, roundOffPaise: 0,
+        totalPaise: 99900, generatedById: user.id, status: "OPEN", generatedAt: startAt
       }
     });
 

@@ -1,24 +1,31 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
 import { POST } from "./route";
 import { prisma } from "@/lib/db";
-import { internalSendSystemAlert } from "@/lib/whatsapp/notify";
+import { notify } from "@/lib/whatsapp/notify";
 
 vi.mock("@/lib/whatsapp/notify", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/whatsapp/notify")>();
   return {
     ...actual,
-    internalSendSystemAlert: vi.fn(),
+    notify: vi.fn(),
   };
 });
 
 describe("Alerts cron", () => {
+  let originalPhone: string | null = null;
+  afterAll(async () => {
+    // Shared seeded settings: put the owner phone back for later test files.
+    await prisma.settings.update({ where: { id: 1 }, data: { ownerAlertPhone: originalPhone } });
+  });
+
   beforeEach(async () => {
+    originalPhone ??= (await prisma.settings.findUnique({ where: { id: 1 } }))?.ownerAlertPhone ?? null;
     process.env.CRON_SECRET = "CRON_SECRET_TEST_KEY";
     process.env.ALLOW_FAKE_WA = "1";
     await prisma.alertState.deleteMany({});
     await prisma.settings.update({
       where: { id: 1 },
-      data: { ownerAlertPhone: "1234567890" }
+      data: { ownerAlertPhone: "+919876500001" }
     });
     vi.clearAllMocks();
   });
@@ -39,10 +46,8 @@ describe("Alerts cron", () => {
     const data = await res.json();
     expect(data.failing).toBeGreaterThan(0);
     
-    expect(internalSendSystemAlert).toHaveBeenCalled();
-    const [phone, message] = vi.mocked(internalSendSystemAlert).mock.calls[0];
-    expect(phone).toBe("1234567890");
-    expect(message).toContain("RestroSathi System Alert:");
-    expect(message).toContain("backup");
+    const call = vi.mocked(notify).mock.calls.find(([, , params]) => String((params as { message: string }).message).includes("backup"));
+    expect(call?.[0]).toBe("SYSTEM_ALERT");
+    expect(call?.[1]).toBe("+919876500001");
   });
 });

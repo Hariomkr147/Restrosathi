@@ -22,8 +22,8 @@ describe("Preflight checks", () => {
       taxModeConfirmedAt: new Date(),
       address: "123 Example Street",
       phone: "+919999900000",
-      ownerPhone: "+919999900000",
-      hours: "Mon-Sun 9am-10pm"
+      ownerAlertPhone: "+919999900000",
+      hours: { mon: [{ open: "09:00", close: "22:00" }], tue: [] }
     },
     users: [
       { id: "1", role: "OWNER", passwordHash: "x" }
@@ -48,6 +48,11 @@ describe("Preflight checks", () => {
     expect(res?.ok).toBe(false);
   });
   
+  it("fails when no day has opening hours", () => {
+    const results = checkPreflight({ ...baseSnapshot, settings: { ...baseSnapshot.settings, hours: { mon: [], tue: [] } } });
+    expect(results.find(r => r.name === "Valid hours")?.ok).toBe(false);
+  });
+
   it("fails if short secret", () => {
     const results = checkPreflight({ ...baseSnapshot, env: { ...baseSnapshot.env, CRON_SECRET: "short" } });
     const res = results.find(r => r.name === "Secret CRON_SECRET valid");

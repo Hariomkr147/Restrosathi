@@ -33,8 +33,9 @@ export function checkPreflight(snapshot: any) {
   // Valid address/phone/owner phone/hours
   assert("Valid address", !!settings.address && settings.address.length > 5, "Address missing or too short");
   assert("Valid phone", /^\+91\d{10}$/.test(settings.phone || ""), "Phone missing or invalid");
-  assert("Valid owner phone", /^\+91\d{10}$/.test(settings.ownerPhone || ""), "Owner phone missing or invalid");
-  assert("Valid hours", !!settings.hours && settings.hours.length > 10, "Hours missing or too short");
+  assert("Valid owner alert phone", /^\+91\d{10}$/.test(settings.ownerAlertPhone || ""), "Owner alert phone missing or invalid");
+  // Settings.hours is { mon: [{ open, close }], ... }; at least one open day is required.
+  assert("Valid hours", Object.values(settings.hours ?? {}).some((day: any) => Array.isArray(day) && day.length > 0), "Opening hours missing");
 
   assert("Tax mode confirmed", settings.taxModeConfirmedAt != null, "Tax mode not confirmed");
   if (settings.taxMode === "REGULAR") {
